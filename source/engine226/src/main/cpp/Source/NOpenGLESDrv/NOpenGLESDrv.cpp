@@ -1466,15 +1466,29 @@ void UNOpenGLESRenderDevice::UpdateTextureFilter( const FTextureInfo& Info, DWOR
 {
 	guard(UNOpenGLESRenderDevice::UpdateTextureFilter);
 
+	// A mipmap filter needs a complete chain down to 1x1. UploadTexture stops at the
+	// first missing mip, and an incomplete chain samples as opaque black in GLES
+	// (black quads on walls and movers), so fall back to the base level then.
+	UBOOL UseMips = Info.NumMips > 1;
+	if( UseMips )
+	{
+		INT Loaded = 0;
+		while( Loaded < Info.NumMips && Info.Mips[Loaded] && Info.Mips[Loaded]->DataPtr )
+			Loaded++;
+		UseMips = Loaded > 1 && Info.Mips[Loaded-1]->USize <= 1 && Info.Mips[Loaded-1]->VSize <= 1;
+		if( !UseMips )
+			debugf( NAME_Log, TEXT("NOpenGLESDrv: incomplete mip chain (%d of %d, %dx%d), mipmaps off"), Loaded, Info.NumMips, Info.USize, Info.VSize );
+	}
+
 	// Set mip filtering if there are mips.
 	if( ( PolyFlags & PF_NoSmooth ) || ( NoFiltering && Info.Palette ) ) // TODO: This is set per poly, not per texture.
 	{
-		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, ( Info.NumMips > 1 ) ? GL_NEAREST_MIPMAP_NEAREST : GL_NEAREST );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, UseMips ? GL_NEAREST_MIPMAP_NEAREST : GL_NEAREST );
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
 	}
 	else
 	{
-		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, ( Info.NumMips > 1 ) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, UseMips ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR );
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
 	}
 
@@ -1574,6 +1588,7 @@ void UNOpenGLESRenderDevice::UploadTexture( FTextureInfo& Info, UBOOL Masked, UB
 	if( NewComposeSize > ComposeSize )
 	{
 		Compose = (BYTE*)appRealloc( Compose, NewComposeSize, "GLComposeBuf" );
+		ComposeSize = NewComposeSize;
 		verify( Compose );
 	}
 
