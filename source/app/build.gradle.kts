@@ -891,6 +891,8 @@ android {
         targetSdk = 36
         versionCode = 30
         versionName = androidVersionName
+        // CI passes the run number, the same one the release tag carries (vX.Y.Z-buildN).
+        buildConfigField("int", "BUILD_NUMBER", (project.findProperty("buildNumber") ?: "0").toString())
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")

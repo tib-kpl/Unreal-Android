@@ -77,7 +77,7 @@ jobs:
         run: python3 ../tools/test_publish_release.py
 
       - name: Build
-        run: gradle --console=plain assembleNormalRelease assembleAutomotiveRelease
+        run: gradle --console=plain -PbuildNumber="$GITHUB_RUN_NUMBER" assembleNormalRelease assembleAutomotiveRelease
 
       - name: Check both engines and audio libraries in APKs
         run: python3 ../tools/check_apk_contents.py app/build/outputs/apk/normal/release/*.apk app/build/outputs/apk/automotive/release/*.apk

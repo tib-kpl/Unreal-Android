@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         hideSystemUi();
         sCurrentInstance = new WeakReference<>(this);
+        UpdateChecker.check(this, BuildConfig.BUILD_NUMBER, "-" + BuildConfig.FLAVOR + "-");
 
         if (resumeImportState()) return;
 
