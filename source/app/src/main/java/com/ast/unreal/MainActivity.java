@@ -74,7 +74,6 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         hideSystemUi();
         sCurrentInstance = new WeakReference<>(this);
-        UpdateChecker.check(this, BuildConfig.BUILD_NUMBER, "-" + BuildConfig.FLAVOR + "-");
 
         if (resumeImportState()) return;
 
@@ -82,7 +81,8 @@ public class MainActivity extends Activity {
             requestPermissions(new String[] { Manifest.permission.READ_EXTERNAL_STORAGE }, REQ_LEGACY_STORAGE);
             return;
         }
-        continueStartup();
+        // Offer a newer release before the game starts (answered or ignored, startup goes on).
+        UpdateChecker.checkThen(this, BuildConfig.BUILD_NUMBER, "-" + BuildConfig.FLAVOR + "-", this::continueStartup);
     }
 
     @Override
