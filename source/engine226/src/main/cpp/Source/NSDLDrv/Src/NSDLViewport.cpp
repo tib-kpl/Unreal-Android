@@ -728,8 +728,12 @@ static void UT99AndroidMenuPointerActivityV169K( UBOOL bNativePointer, const cha
     // UT99_ANDROID_V169K_TOUCH_IDLE_CURSOR_HIDE:
     // Menu touch must not inherit the old visible mouse cursor/hover target.
     // Only a real HID/BT mouse or the virtual left-stick mouse makes a cursor
-    // visible/active, and that visibility expires after a short idle window.
-    GUT99V169KMenuPointerVisibleUntil = appSeconds() + 3.00;
+    // visible/active.
+    // Same as UT99-Android 7178874: a mouse or stick pointer stays where the user
+    // left it. Expiring it after 3 s re-parked it in the screen centre on every
+    // idle frame, so the cursor jumped back by itself (touch still parks it once,
+    // through UT99AndroidMenuPointerTouchModeV169K).
+    GUT99V169KMenuPointerVisibleUntil = 1.0e30;
     GUT99V169KMenuPointerNative = bNativePointer ? 1 : 0;
     if( bNativePointer && !GUT99ConsoleMenuHidesPointer )
         SDL_ShowCursor( SDL_ENABLE );
@@ -1762,7 +1766,7 @@ static void UT99V82QueueTextBytes( const char* Text )
 
 static UBOOL GUT99AndroidMenuVisibleV91 = 0; // UT99_ANDROID_V91_TOUCH_OVERLAY
 static volatile INT GUT99RetroTouchInputResetSerial = 0; // RETROTOUCH_BETA4_INPUT_RESET_SYNC
-static volatile INT GUT99RetroTouchUiState = 0; // RETROTOUCH_BETA4_STATE_MACHINE_V2: 0 pass-through, 1 navigation, 2 gameplay
+static volatile INT GUT99RetroTouchUiState = 0; // RETROTOUCH_BETA4_STATE_MACHINE_V2: 0 pass-through, 1 navigation, 2 gameplay, 3 skippable cutscene
 
 static INT UT99RetroTouchDetermineUiState( UNSDLViewport* Viewport, UBOOL bMenu )
 {
@@ -1795,9 +1799,15 @@ static INT UT99RetroTouchDetermineUiState( UNSDLViewport* Viewport, UBOOL bMenu 
     }
 #if UNREAL_GOLD_226
     // Return to Na Pali cutscenes (Intro1, Inter*, End) run the CSMovie game.
+    // State 3: touch still passes through to SDL/UT, and the Java side draws a
+    // visible Skip button (Escape/Menu) so the player can tell it can be skipped.
     ALevelInfo* Info = Viewport->Actor->GetLevel()->GetLevelInfo();
     if( Info && Info->Game && appStricmp(Info->Game->GetClass()->GetName(),TEXT("CSMovie"))==0 )
-        return 0;
+        return 3;
+    // Return to Na Pali mission summary (kill statistics): UPak waits for a
+    // click/Fire. Show the navigation overlay (OK) instead of the gameplay one.
+    if( Viewport->Actor->myHUD && appStricmp(Viewport->Actor->myHUD->GetClass()->GetName(),TEXT("TransitionNullHUD"))==0 )
+        return 1;
 #endif
 
     return 2;

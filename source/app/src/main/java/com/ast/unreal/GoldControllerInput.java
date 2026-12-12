@@ -41,6 +41,7 @@ final class GoldControllerInput implements InputManager.InputDeviceListener {
 
     boolean key(KeyEvent event) {
         if (!controller(event.getDevice(), event.getSource())) return false;
+        if (UnrealControllerDetector.isNonController(event.getDevice())) return false;
         int key = event.getKeyCode();
         if (key == KeyEvent.KEYCODE_UNKNOWN) {
             switch (event.getScanCode()) {
@@ -83,6 +84,9 @@ final class GoldControllerInput implements InputManager.InputDeviceListener {
 
     boolean motion(MotionEvent event) {
         if ((event.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK) return false;
+        // A fingerprint sensor or other built-in device that claims a joystick source
+        // must not drive the menu pointer or movement with a stale axis value.
+        if (UnrealControllerDetector.isNonController(event.getDevice())) return false;
         if (event.getActionMasked() != MotionEvent.ACTION_MOVE) return false;
         sink.axis(0, axis(event, MotionEvent.AXIS_X, MotionEvent.AXIS_X));
         sink.axis(1, axis(event, MotionEvent.AXIS_Y, MotionEvent.AXIS_Y));

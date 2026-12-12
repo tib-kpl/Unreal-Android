@@ -1,10 +1,14 @@
 package com.ast.unreal;
 
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import com.ast.retrotouch.RetroTouchAdapter;
 import com.ast.retrotouch.RetroTouchControl;
@@ -29,6 +33,7 @@ import java.util.Set;
  * explicit UI states reported by the engine:
  *
  *   OFF        = CityIntro/flyby/loading, touch passes through to SDL/UT
+ *   CUTSCENE   = skippable cutscene (state 3): OFF plus a visible Skip button
  *   NAVIGATION = UWindow/UT menus, RetroTouch D-pad + OK + Back
  *   GAMEPLAY   = live map, RetroTouch FPS controls
  */
@@ -49,12 +54,16 @@ final class GoldTouchBridge {
     private static final String ACTION_JUMP = "jump";
     private static final String ACTION_CROUCH = "crouch";
     private static final String ACTION_NEXT_WEAPON = "weapon_next";
+    private static final String ACTION_PREV_WEAPON = "weapon_prev";
+    private static final String ACTION_ITEM_PREV = "item_prev";
+    private static final String ACTION_ITEM_NEXT = "item_next";
     private static final String ACTION_MENU = "menu";
     private static final String ACTION_MENU_OK = "menu_ok";
     private static final String ACTION_MENU_BACK = "menu_back";
 
     private final Unreal226Activity host;
     private final RetroTouchView view;
+    private final TextView skipButton;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private boolean running;
@@ -90,6 +99,7 @@ final class GoldTouchBridge {
     GoldTouchBridge(Unreal226Activity host) {
         this.host = host;
         this.view = new RetroTouchView(host);
+        this.skipButton = buildSkipButton(host);
 
         registerActions();
         view.setGameplayLayout(buildGameplayLayout());
@@ -182,6 +192,13 @@ final class GoldTouchBridge {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT);
         host.addContentView(view, fill);
+        FrameLayout.LayoutParams skip = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        int margin = (int) (24 * host.getResources().getDisplayMetrics().density);
+        skip.setMargins(margin, margin, margin, margin);
+        host.addContentView(skipButton, skip);
         view.bringToFront();
         start();
         Log.i(TAG, "RetroTouch 1.0.0-beta.4 bridge attached with OFF/NAVIGATION/GAMEPLAY state machine");
@@ -203,6 +220,7 @@ final class GoldTouchBridge {
         handler.removeCallbacks(statePoll);
         resetRetroTouchAndHost();
         applyMode(RetroTouchMode.OFF);
+        setSkipVisible(false);
     }
 
     void destroy() {
@@ -348,6 +366,12 @@ final class GoldTouchBridge {
             sendTouchButton(97, pressed);  // KEYCODE_BUTTON_B
         } else if (ACTION_NEXT_WEAPON.equals(actionId)) {
             sendTouchButton(103, pressed); // KEYCODE_BUTTON_R1
+        } else if (ACTION_PREV_WEAPON.equals(actionId)) {
+            sendTouchButton(102, pressed); // KEYCODE_BUTTON_L1 (PrevWeapon, mirror of R1)
+        } else if (ACTION_ITEM_PREV.equals(actionId)) {
+            sendTouchButton(19, pressed);  // KEYCODE_DPAD_UP (InventoryPrevious)
+        } else if (ACTION_ITEM_NEXT.equals(actionId)) {
+            sendTouchButton(20, pressed);  // KEYCODE_DPAD_DOWN (InventoryNext)
         } else if (ACTION_MENU.equals(actionId)) {
             sendTouchButton(82, pressed);  // KEYCODE_MENU / Escape toggle
             if (pressed) scheduleImmediateStateRefresh();
@@ -407,8 +431,10 @@ final class GoldTouchBridge {
         final boolean touchCapable = host.touchHasTouchscreen();
 
         RetroTouchMode wanted = RetroTouchMode.OFF;
+        boolean showSkip = false;
         if (cachedTouchControlsEnabled && touchCapable
                 && (host.touchForced() || (!cachedControllerConnected && !cachedDesktopInput))) {
+            showSkip = nativeUiState == 3;
             if (nativeUiState == 1) {
                 wanted = RetroTouchMode.NAVIGATION;
             } else if (nativeUiState == 2) {
@@ -427,6 +453,7 @@ final class GoldTouchBridge {
             lastNativeUiState = nativeUiState;
         }
         applyMode(wanted);
+        setSkipVisible(showSkip);
 
         if (controllerChanged) {
             // Handover ordering matters: release only RetroTouch-owned state first,
@@ -500,6 +527,52 @@ final class GoldTouchBridge {
         }
         view.invalidate();
         Log.i(TAG, "mode=" + wanted);
+    }
+
+    /**
+     * Visible "Skip" for Return to Na Pali cutscenes. The engine already skips them
+     * with Escape; a touch-only player had no way to know. The button sends the same
+     * Menu key as the gameplay Menu button (a single Escape toggle).
+     */
+    private TextView buildSkipButton(final Unreal226Activity activity) {
+        final TextView button = new TextView(activity);
+        boolean french = "fr".equalsIgnoreCase(java.util.Locale.getDefault().getLanguage());
+        button.setText(french ? "PASSER ▶" : "SKIP ▶");
+        button.setTextColor(Color.WHITE);
+        button.setTextSize(16.0f);
+        button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        button.setGravity(Gravity.CENTER);
+        float density = activity.getResources().getDisplayMetrics().density;
+        int padH = (int) (22 * density);
+        int padV = (int) (12 * density);
+        button.setPadding(padH, padV, padH, padV);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.argb(150, 20, 20, 20));
+        background.setStroke((int) Math.max(1, 2 * density), Color.argb(190, 255, 255, 255));
+        background.setCornerRadius(10 * density);
+        button.setBackground(background);
+        button.setVisibility(android.view.View.GONE);
+        button.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                // One tap = one Menu press and release (the engine pumps one Escape).
+                host.touchButton(82, true);
+                host.touchButton(82, false);
+                scheduleImmediateStateRefresh();
+            }
+        });
+        return button;
+    }
+
+    private void setSkipVisible(boolean visible) {
+        int wanted = visible ? android.view.View.VISIBLE : android.view.View.GONE;
+        if (skipButton.getVisibility() != wanted) {
+            skipButton.setVisibility(wanted);
+            if (visible) {
+                skipButton.bringToFront();
+                host.raiseAndroidSettingsButton();
+            }
+        }
     }
 
     private void resetRetroTouchAndHost() {

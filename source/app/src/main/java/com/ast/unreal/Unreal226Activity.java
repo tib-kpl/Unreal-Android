@@ -149,7 +149,7 @@ public class Unreal226Activity extends SDLActivity {
 
     void touchLook(float x, float y) { nativeAndroidTouchLookV101(x, y); }
 
-    /** 0 = intro/loading (touch passes through), 1 = UWindow menu, 2 = gameplay. */
+    /** 0 = intro/loading (touch passes through), 1 = menu, 2 = gameplay, 3 = skippable cutscene. */
     int touchUiState() {
         try { return nativeAndroidTouchUiStateRT(); } catch (Throwable t) { return 0; }
     }
@@ -204,8 +204,9 @@ public class Unreal226Activity extends SDLActivity {
         if (controllerMapping.key(event)) return true;
         if (touchBridge != null) {
             int source = event.getSource();
-            if ((source & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
-                    || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
+            if (((source & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                    || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+                    && !UnrealControllerDetector.isNonController(event.getDevice())) {
                 touchBridge.onHardwareControllerInput();
             } else if (event.getDevice() != null && event.getDevice().getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC
                     && !event.getDevice().isVirtual()) {
@@ -218,7 +219,8 @@ public class Unreal226Activity extends SDLActivity {
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
-        if (touchBridge != null && (event.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
+        if (touchBridge != null && (event.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+                && !UnrealControllerDetector.isNonController(event.getDevice())) {
             touchBridge.onHardwareControllerInput();
         }
         if (controllerInput != null && controllerInput.motion(event)) return true;

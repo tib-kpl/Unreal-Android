@@ -558,7 +558,9 @@ public class UnrealSDLActivity extends SDLActivity implements InputManager.Input
                 || event.getActionMasked() == MotionEvent.ACTION_HOVER_MOVE)
                 && isControllerSource(event.getSource())) {
             InputDevice device = event.getDevice();
-            if (device != null) {
+            // A fingerprint sensor or other non-controller device that claims a joystick
+            // source must not feed stale axes (menu cursor drift) to the engine.
+            if (device != null && !UnrealControllerDetector.isNonController(device)) {
                 try {
                     boolean consumed = nativeAndroidControllerMotion(
                             event.getDeviceId(),

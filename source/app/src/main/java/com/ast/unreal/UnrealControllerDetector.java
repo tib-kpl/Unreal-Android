@@ -53,6 +53,26 @@ final class UnrealControllerDetector {
                 || (sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
     }
 
+    /**
+     * True for a device that claims a gamepad/joystick source but cannot be a game
+     * controller (fingerprint sensors, or no stick, hat or A/B buttons). Unlike
+     * rejectReason() it keeps virtual devices: handhelds expose their built-in pad
+     * that way. Its events must not move the menu pointer or reach the engine.
+     */
+    static boolean isNonController(InputDevice device) {
+        if (device == null) return false;
+        String name = device.getName() != null ? device.getName().toLowerCase(Locale.US) : "";
+        for (String part : NON_CONTROLLER_NAME_PARTS) {
+            if (name.contains(part)) return true;
+        }
+        if (hasJoystickAxis(device)) return false;
+        if (Build.VERSION.SDK_INT >= 19) {
+            boolean[] keys = device.hasKeys(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B);
+            return !(keys.length == 2 && keys[0] && keys[1]);
+        }
+        return false;
+    }
+
     /** Returns null for a real controller, otherwise why the device does not count. */
     private static String rejectReason(InputDevice device) {
         if (device.isVirtual()) return "virtual";
