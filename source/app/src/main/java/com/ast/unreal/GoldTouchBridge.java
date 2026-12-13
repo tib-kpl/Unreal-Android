@@ -442,6 +442,7 @@ final class GoldTouchBridge {
         }
 
         final int nativeUiState = host.touchUiState();
+        UpdateChecker.onMenuState(host, nativeUiState == 1, nativeUiState == 2);
         final boolean touchCapable = host.touchHasTouchscreen();
 
         RetroTouchMode wanted = RetroTouchMode.OFF;

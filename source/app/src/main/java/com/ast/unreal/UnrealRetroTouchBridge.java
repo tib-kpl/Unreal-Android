@@ -339,6 +339,7 @@ final class UnrealRetroTouchBridge {
         }
 
         int nativeMode = activity.getRetroTouchUiModeV215();
+UpdateChecker.onMenuState(activity, nativeMode == UnrealSDLActivity.RETROTOUCH_UI_NAVIGATION_V215, false);
         final RetroTouchMode wanted;
         if (nativeMode == UnrealSDLActivity.RETROTOUCH_UI_NAVIGATION_V215) {
             // Every ordinary Unreal menu gets D-pad + OK + Back.

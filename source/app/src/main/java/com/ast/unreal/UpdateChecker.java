@@ -149,6 +149,23 @@ final class UpdateChecker {
         }, "update-check").start();
     }
 
+    private static boolean sMenuAsked;
+    private static boolean sMenuGameplaySeen;
+
+    /**
+     * Fed by the touch bridges with the engine's UI state. The first menu shown before any
+     * gameplay is the main menu: the update offer goes over it, once per process.
+     */
+    static void onMenuState(final Activity activity, boolean menu, boolean gameplay) {
+        if (gameplay) { sMenuGameplaySeen = true; return; }
+        if (!menu || sMenuGameplaySeen || sMenuAsked) return;
+        sMenuAsked = true;
+        offerOverMenu(activity, BuildConfig.BUILD_NUMBER, "-" + BuildConfig.FLAVOR + "-",
+                new java.util.concurrent.Callable<Boolean>() {
+                    @Override public Boolean call() { return !sMenuGameplaySeen; }
+                });
+    }
+
     private static boolean french() {
         return Locale.getDefault().getLanguage().equals("fr");
     }
