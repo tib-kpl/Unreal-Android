@@ -104,6 +104,7 @@ enum EAndroidRetroTouchActionV215
 	ART_MouseLookV215,
 	ART_LookUpV215,
 	ART_LookDownV215,
+	ART_PrevWeaponV215,
 	ART_CountV215
 };
 
@@ -112,7 +113,8 @@ static const INT GAndroidRetroTouchCodesV215[ART_CountV215] =
 	920101, 920102, 920103, 920104, 920105,
 	920106, 920107, 920108, 920109, 920110,
 	920111, 920112, 920113, 920114, 920115,
-	920116, 920117, 920118, 920119, 920120
+	920116, 920117, 920118, 920119, 920120,
+	920121
 };
 
 static const INT GAndroidRetroTouchTempKeysV215[ART_CountV215] =
@@ -120,7 +122,8 @@ static const INT GAndroidRetroTouchTempKeysV215[ART_CountV215] =
 	IK_UnknownB9, IK_UnknownC1, IK_UnknownC2, IK_UnknownC3, IK_UnknownC4,
 	IK_UnknownC5, IK_UnknownC6, IK_UnknownC7, IK_UnknownEB, IK_Unknown10E,
 	IK_UnknownF4, IK_UnknownF5, IK_NoName, IK_PA1, IK_OEMClear,
-	IK_UnknownA4, IK_UnknownA5, IK_UnknownA6, IK_UnknownA7, IK_UnknownA8
+	IK_UnknownA4, IK_UnknownA5, IK_UnknownA6, IK_UnknownA7, IK_UnknownA8,
+	IK_UnknownA9
 };
 
 static const char* GAndroidRetroTouchAliasesV215[ART_CountV215] =
@@ -128,7 +131,8 @@ static const char* GAndroidRetroTouchAliasesV215[ART_CountV215] =
 	"Fire", "AltFire", "Jump", "Duck", "InventoryActivate",
 	"InventoryNext", "InventoryPrevious", "CenterView", "Walking", "NextWeapon",
 	"MoveForward", "MoveBackward", "StrafeLeft", "StrafeRight", "Strafe",
-	"TurnLeft", "TurnRight", "Look", "LookUp", "LookDown"
+	"TurnLeft", "TurnRight", "Look", "LookUp", "LookDown",
+	"PrevWeapon"
 };
 
 static UBOOL GAndroidRetroTouchPressedV215[ART_CountV215];
@@ -3091,8 +3095,11 @@ UBOOL UNSDLViewport::TickInput()
 	// actual MainMenu object is the reliable menu lifetime: it exists while a real menu is
 	// active and disappears with that menu/travel.  Typing/key-capture still wins first.
 	INT AndroidRetroTouchUiModeV215 = 0; // ordinary gameplay
+	// The Skaarj-pod ending (EndGame + EndgameHud) is a non-interactive cutscene too:
+	// one tap = Escape/Menu, like the intro, instead of useless gameplay controls.
 	const UBOOL bAndroidRetroTouchIntroV217 = Actor && Actor->Level && Actor->Level->Game &&
-		appStricmp( Actor->Level->Game->GetClassName(), "Intro" ) == 0;
+		( appStricmp( Actor->Level->Game->GetClassName(), "Intro" ) == 0 ||
+		  appStricmp( Actor->Level->Game->GetClassName(), "EndGame" ) == 0 );
 	const UBOOL bAndroidRetroTouchRealMenuV219 = Actor && Actor->myHUD && Actor->myHUD->MainMenu;
 	if( Console && ((UObject*)Console)->GetMainFrame() && ((UObject*)Console)->GetMainFrame()->StateNode )
 	{

@@ -47,6 +47,7 @@ final class UnrealRetroTouchBridge {
     private static final int RT_MOUSE_LOOK = 920118;
     private static final int RT_LOOK_UP = 920119;
     private static final int RT_LOOK_DOWN = 920120;
+    private static final int RT_PREV_WEAPON = 920121;
 
     private static final float MOVE_PRESS = 0.20f;
     private static final float MOVE_RELEASE = 0.10f;
@@ -194,6 +195,7 @@ final class UnrealRetroTouchBridge {
         view.registerAction("walk", "Walk");
         view.registerAction("strafe", "Strafe");
         view.registerAction("next_weapon", "Next\nWeapon");
+        view.registerAction("prev_weapon", "Previous\nWeapon");
 
         // RetroTouch-only navigation helpers, mapped to Unreal's existing menu input.
         view.registerAction("menu", "Menu");
@@ -211,6 +213,7 @@ final class UnrealRetroTouchBridge {
         view.setButtonShape("fire", RetroTouchButtonShape.SHOULDER);
         view.setButtonShape("alt_fire", RetroTouchButtonShape.SHOULDER);
         view.setButtonShape("next_weapon", RetroTouchButtonShape.SHOULDER);
+        view.setButtonShape("prev_weapon", RetroTouchButtonShape.SHOULDER);
         view.setButtonShape("menu", RetroTouchButtonShape.RECTANGLE);
     }
 
@@ -387,6 +390,7 @@ final class UnrealRetroTouchBridge {
         if ("walk".equals(actionId)) return RT_WALKING;
         if ("strafe".equals(actionId)) return RT_STRAFE_MODIFIER;
         if ("next_weapon".equals(actionId)) return RT_NEXT_WEAPON;
+        if ("prev_weapon".equals(actionId)) return RT_PREV_WEAPON;
         if ("move_forward".equals(actionId)) return RT_MOVE_FORWARD;
         if ("move_backward".equals(actionId)) return RT_MOVE_BACKWARD;
         if ("strafe_left".equals(actionId)) return RT_STRAFE_LEFT;
