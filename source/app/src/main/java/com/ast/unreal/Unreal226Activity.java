@@ -194,7 +194,12 @@ public class Unreal226Activity extends SDLActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        if (touchBridge != null) touchBridge.beforeHostTouch(event);
+        if (touchBridge != null) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                    && (event.getSource() & InputDevice.SOURCE_TOUCHSCREEN) == InputDevice.SOURCE_TOUCHSCREEN)
+                touchBridge.onScreenTouch();
+            touchBridge.beforeHostTouch(event);
+        }
         return super.dispatchTouchEvent(event);
     }
 
@@ -217,11 +222,26 @@ public class Unreal226Activity extends SDLActivity {
         return super.dispatchKeyEvent(event);
     }
 
+    private static boolean deflected(MotionEvent e) {
+        return Math.abs(e.getAxisValue(MotionEvent.AXIS_X)) > 0.4f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_Y)) > 0.4f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_Z)) > 0.4f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_RZ)) > 0.4f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_X)) > 0.4f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_Y)) > 0.4f
+                || e.getAxisValue(MotionEvent.AXIS_LTRIGGER) > 0.4f
+                || e.getAxisValue(MotionEvent.AXIS_RTRIGGER) > 0.4f;
+    }
+
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (touchBridge != null && (event.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
                 && !UnrealControllerDetector.isNonController(event.getDevice())) {
-            touchBridge.onHardwareControllerInput();
+            // Only a real deflection counts: idle noise must not hide the touch controls.
+            if (deflected(event)) touchBridge.onHardwareControllerInput();
+        } else if (touchBridge != null && (event.getSource() & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE
+                && event.getDevice() != null && !event.getDevice().isVirtual()) {
+            touchBridge.onHardwareDesktopInput();
         }
         if (controllerInput != null && controllerInput.motion(event)) return true;
         return super.dispatchGenericMotionEvent(event);

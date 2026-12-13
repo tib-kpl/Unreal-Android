@@ -71,11 +71,25 @@ final class AndroidSettingsGear {
         if (Build.VERSION.SDK_INT >= 21) gear.setElevation(20000f);
     }
 
+    // Automatic mode follows the last input used: true at start and after a touch of the
+    // screen, false once a physical button/stick/keyboard/mouse has been used. Shared with
+    // the RetroTouch bridges so the gear and the on-screen controller always agree.
+    private static volatile boolean touchPreferred = true;
+
+    static boolean isTouchPreferred() { return touchPreferred; }
+
+    static void setTouchPreferred(boolean value) { touchPreferred = value; }
+
     private static void updateVisibility(View gear) {
         boolean touch = gear.getContext().getPackageManager()
                 .hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN);
-        gear.setVisibility(touch && !UnrealControllerDetector.isControllerConnected() && !hasDesktopInput()
-                ? View.VISIBLE : View.GONE);
+        String mode = UnrealGold.touch(gear.getContext());
+        boolean visible;
+        if (!touch) visible = false;
+        else if ("on".equals(mode)) visible = true;
+        else if ("auto".equals(mode)) visible = touchPreferred;
+        else visible = !UnrealControllerDetector.isControllerConnected() && !hasDesktopInput();
+        gear.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private static boolean hasDesktopInput() {

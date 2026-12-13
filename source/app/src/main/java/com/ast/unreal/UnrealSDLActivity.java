@@ -409,6 +409,7 @@ public class UnrealSDLActivity extends SDLActivity implements InputManager.Input
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (retroTouchBridgeV215 != null) retroTouchBridgeV215.onKeyEvent(event);
         if (settingsShortcut.key(event)) return true;
         if (controllerMapping.key(event)) return true;
         if (handleControllerGameplayToggleChordV22(event)) return true;
@@ -490,13 +491,20 @@ public class UnrealSDLActivity extends SDLActivity implements InputManager.Input
         // unobstructed. Intercept only that intro gesture here; all other touch events continue
         // through RetroTouch/SDL normally.
         // A gesture that starts on the settings gear belongs to the gear.
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) gearGesture = isOnSettingsGear(event);
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            if (retroTouchBridgeV215 != null
+                    && (event.getSource() & InputDevice.SOURCE_TOUCHSCREEN) == InputDevice.SOURCE_TOUCHSCREEN)
+                retroTouchBridgeV215.onScreenTouch();
+            gearGesture = isOnSettingsGear(event);
+        }
         if (!gearGesture && retroTouchBridgeV215 != null && retroTouchBridgeV215.handleIntroTouchV217(event))
             return true;
         return super.dispatchTouchEvent(event);
     }
 
     private boolean gearGesture;
+
+    View settingsGearV2() { return settingsGear; }
 
     private boolean isOnSettingsGear(MotionEvent event) {
         if (settingsGear == null || settingsGear.getVisibility() != View.VISIBLE) return false;
@@ -508,6 +516,7 @@ public class UnrealSDLActivity extends SDLActivity implements InputManager.Input
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (retroTouchBridgeV215 != null) retroTouchBridgeV215.onMotionEvent(event);
         if (isPhysicalMouseEventV205F1(event)) {
             final int action = event.getActionMasked();
             final int source = event.getSource();

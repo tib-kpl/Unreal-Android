@@ -260,14 +260,67 @@ final class UnrealRetroTouchBridge {
         android.util.Log.i(TAG, "UNREAL_ANDROID_RETROTOUCH_RESET_DIRECT_V222 engine reset -> RetroTouch resetInputState");
     }
 
+    /** Automatic mode follows the last input used (see AndroidSettingsGear.isTouchPreferred). */
+    private boolean touchModeWanted() {
+        return touchscreenAvailable && !"off".equals(touchPreference)
+                && ("on".equals(touchPreference) || AndroidSettingsGear.isTouchPreferred());
+    }
+
+    private void hardwareInput() {
+        final boolean was = AndroidSettingsGear.isTouchPreferred();
+        AndroidSettingsGear.setTouchPreferred(false);
+        if (was && !hostPaused) { refreshMode(); AndroidSettingsGear.raise(activity.settingsGearV2()); }
+    }
+
+    /** Real physical key (gamepad button or keyboard); called before the Activity routes it. */
+    void onKeyEvent(KeyEvent event) {
+        if (event == null) return;
+        final android.view.InputDevice device = event.getDevice();
+        final int source = event.getSource();
+        if (((source & android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD
+                || (source & android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK)
+                && !UnrealControllerDetector.isNonController(device)) {
+            hardwareInput();
+        } else if (device != null && !device.isVirtual()
+                && device.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
+            hardwareInput();
+        }
+    }
+
+    /** Stick/D-pad (hat)/trigger deflection above 0.4 or a mouse event. */
+    void onMotionEvent(android.view.MotionEvent e) {
+        if (e == null) return;
+        final android.view.InputDevice device = e.getDevice();
+        if ((e.getSource() & android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK
+                && !UnrealControllerDetector.isNonController(device)) {
+            if (Math.abs(e.getAxisValue(android.view.MotionEvent.AXIS_X)) > 0.4f
+                    || Math.abs(e.getAxisValue(android.view.MotionEvent.AXIS_Y)) > 0.4f
+                    || Math.abs(e.getAxisValue(android.view.MotionEvent.AXIS_Z)) > 0.4f
+                    || Math.abs(e.getAxisValue(android.view.MotionEvent.AXIS_RZ)) > 0.4f
+                    || Math.abs(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_X)) > 0.4f
+                    || Math.abs(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_Y)) > 0.4f
+                    || e.getAxisValue(android.view.MotionEvent.AXIS_LTRIGGER) > 0.4f
+                    || e.getAxisValue(android.view.MotionEvent.AXIS_RTRIGGER) > 0.4f) hardwareInput();
+        } else if ((e.getSource() & android.view.InputDevice.SOURCE_MOUSE) == android.view.InputDevice.SOURCE_MOUSE
+                && device != null && !device.isVirtual()) {
+            hardwareInput();
+        }
+    }
+
+    /** A finger on the touchscreen brings the on-screen controller (and the gear) back. */
+    void onScreenTouch() {
+        if (AndroidSettingsGear.isTouchPreferred()) return;
+        AndroidSettingsGear.setTouchPreferred(true);
+        if (!hostPaused) { refreshMode(); AndroidSettingsGear.raise(activity.settingsGearV2()); }
+    }
+
     private void refreshMode() {
         // UNREAL_ANDROID_RETROTOUCH_AUTOMODE_V218:
         // The gear can force or hide touch controls. Automatic mode shows them
         // only on a touchscreen without a physical controller. Report only changes;
         // UE1 applies the config/menu value on its own TickInput thread.
         final boolean controllerConnected = UnrealControllerDetector.isControllerConnected();
-        final boolean touchMode = touchscreenAvailable && !"off".equals(touchPreference)
-                && ("on".equals(touchPreference) || !controllerConnected);
+        final boolean touchMode = touchModeWanted();
         if (reportedTouchModeV218 == null || reportedTouchModeV218.booleanValue() != touchMode) {
             if (activity.setRetroTouchInputModeV218(touchMode)) {
                 reportedTouchModeV218 = Boolean.valueOf(touchMode);
@@ -318,7 +371,7 @@ final class UnrealRetroTouchBridge {
      */
     boolean handleIntroTouchV217(android.view.MotionEvent event) {
         if (event == null || hostPaused || view.isEditing() || !touchscreenAvailable) return false;
-        if (UnrealControllerDetector.isControllerConnected()) return false;
+        if (!touchModeWanted()) return false;
         if (activity.getRetroTouchUiModeV215() != UnrealSDLActivity.RETROTOUCH_UI_INTRO_TAP_V217) {
             introTouchGestureCapturedV217 = false;
             return false;

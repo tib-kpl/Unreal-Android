@@ -236,6 +236,8 @@ final class GoldTouchBridge {
         // Force SDL's own device poll before hiding the overlay so analog sticks,
         // D-pad and SDL_CONTROLLER* events are available again without restart.
         final boolean wasConnected = cachedControllerConnected;
+        final boolean wasSmart = AndroidSettingsGear.isTouchPreferred();
+        AndroidSettingsGear.setTouchPreferred(false);
         cachedControllerConnected = true;
         lastControllerReadMs = android.os.SystemClock.uptimeMillis();
         Log.i(TAG, "hardware controller input observed; suppressing RetroTouch");
@@ -244,6 +246,7 @@ final class GoldTouchBridge {
         // inventory. GameActivity dispatches the physical key/axis immediately
         // after this callback, so the new hardware event wins the handover.
         refreshState(false);
+        if (wasSmart) host.raiseAndroidSettingsButton();
         if (!wasConnected) {
             rescanSdlControllers("hardware-input");
             scheduleSdlControllerRescan();
@@ -254,12 +257,23 @@ final class GoldTouchBridge {
         // UT99_ANDROID_CHROMEOS_RETROTOUCH_GATE_V210:
         // An actual keyboard or mouse event is authoritative even if Android's
         // InputDevice inventory is briefly stale during ChromeOS hotplug.
-        final boolean changed = !cachedDesktopInput;
+        final boolean changed = !cachedDesktopInput || AndroidSettingsGear.isTouchPreferred();
+        AndroidSettingsGear.setTouchPreferred(false);
         cachedDesktopInput = true;
         lastDesktopInputReadMs = android.os.SystemClock.uptimeMillis();
         if (!changed) return;
         Log.i(TAG, "hardware keyboard/mouse input observed; suppressing RetroTouch");
         refreshState(false);
+        host.raiseAndroidSettingsButton();
+    }
+
+    /** A finger on the touchscreen brings the on-screen controller (and the gear) back. */
+    void onScreenTouch() {
+        if (AndroidSettingsGear.isTouchPreferred()) return;
+        AndroidSettingsGear.setTouchPreferred(true);
+        Log.i(TAG, "touch observed; showing RetroTouch");
+        refreshState(false);
+        host.raiseAndroidSettingsButton();
     }
 
     void beforeHostTouch(MotionEvent event) {
@@ -433,7 +447,7 @@ final class GoldTouchBridge {
         RetroTouchMode wanted = RetroTouchMode.OFF;
         boolean showSkip = false;
         if (cachedTouchControlsEnabled && touchCapable
-                && (host.touchForced() || (!cachedControllerConnected && !cachedDesktopInput))) {
+                && (host.touchForced() || AndroidSettingsGear.isTouchPreferred())) {
             showSkip = nativeUiState == 3;
             if (nativeUiState == 1) {
                 wanted = RetroTouchMode.NAVIGATION;
