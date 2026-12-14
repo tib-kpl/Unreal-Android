@@ -157,7 +157,7 @@ Changes by version: [CHANGELOG.md](CHANGELOG.md).
 - OpenGL ES 2.0 capable GPU.
 - A compatible device.
 - Android-compatible game controller recommended.
-- Unreal [v200 retail game data](https://archive.org/search?tab=all&query=unreal+v1.200), or Unreal Gold 226 game data (this fork can download it from OldUnreal).
+- Unreal v200 retail game data, or Unreal Gold 226 game data (this fork can download it from OldUnreal).
 
 > [!IMPORTANT]
 > ## Installation procedere
