@@ -93,7 +93,11 @@ public class Unreal226Activity extends SDLActivity {
         // Read by the engine for the version label of the menu.
         if (Build.VERSION.SDK_INT >= 21) {
             try {
-                android.system.Os.setenv("UT99_ANDROID_VERSION_NAME", BuildConfig.VERSION_NAME, true);
+                // CI builds carry their build number, so the label tells which release this is.
+                String label = BuildConfig.BUILD_NUMBER > 0
+                        ? BuildConfig.VERSION_NAME + " build " + BuildConfig.BUILD_NUMBER
+                        : BuildConfig.VERSION_NAME;
+                android.system.Os.setenv("UT99_ANDROID_VERSION_NAME", label, true);
             } catch (Exception ignored) {
             }
         }

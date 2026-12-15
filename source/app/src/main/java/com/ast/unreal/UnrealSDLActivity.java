@@ -121,7 +121,10 @@ public class UnrealSDLActivity extends SDLActivity implements InputManager.Input
         try {
             android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (info.versionName != null && info.versionName.length() > 0) {
-                return info.versionName;
+                // CI builds carry their build number, so the label tells which release this is.
+                return BuildConfig.BUILD_NUMBER > 0
+                        ? info.versionName + " build " + BuildConfig.BUILD_NUMBER
+                        : info.versionName;
             }
         } catch (Exception e) {
             android.util.Log.w("UE1Version", "Unable to read installed versionName", e);
