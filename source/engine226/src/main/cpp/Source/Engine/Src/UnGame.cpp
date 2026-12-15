@@ -2348,6 +2348,44 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
 		UViewport* Viewport = Client->Viewports( 0 );
 		TMap<FString,FString> TravelInfo;
 
+#if UNREAL_GOLD_226
+		// A Return to Na Pali cutscene (CSMovie) that ends sends its pawn, which
+		// is a CSMaleThree and not a UPakPlayer, to the title map: the exit
+		// teleporter script falls back to ShowMenu() ("UPack?game=upak.upakintro").
+		// Follow the cutscene's own exit instead: the intermission map when it
+		// has one (Intro2 -> InterIntro -> DuskFalls), else its destination.
+		if( Viewport->TravelURL.Left(5)==TEXT("UPack") && Viewport->TravelURL.InStr(TEXT("upakintro"))!=INDEX_NONE
+		&& GLevel->GetLevelInfo() && GLevel->GetLevelInfo()->Game
+		&& appStricmp( GLevel->GetLevelInfo()->Game->GetClass()->GetName(), TEXT("CSMovie") )==0 )
+		{
+			for( INT i=0; i<GLevel->Actors.Num(); i++ )
+			{
+				ATeleporter* Exit = Cast<ATeleporter>( GLevel->Actors(i) );
+				if( !Exit || Exit->URL.Len()==0 )
+					continue;
+				UStrProperty* InterProp = FindField<UStrProperty>( Exit->GetClass(), TEXT("IntermissionMap") );
+				FString Inter = InterProp ? *(FString*)((BYTE*)Exit + InterProp->Offset) : FString();
+				UObject* Con = (UObject*)Viewport->Console;
+				UStrProperty* NextProp = Con ? FindField<UStrProperty>( Con->GetClass(), TEXT("NextMap") ) : NULL;
+				UBoolProperty* TransProp = Con ? FindField<UBoolProperty>( Con->GetClass(), TEXT("bTransition") ) : NULL;
+				if( Inter.Len() && NextProp && TransProp )
+				{
+					*(FString*)((BYTE*)Con + NextProp->Offset) = Exit->URL;
+					*(BITFIELD*)((BYTE*)Con + TransProp->Offset) |= TransProp->BitMask;
+					Viewport->Actor->bShowMenu = 0;
+					debugf( NAME_Log, TEXT("Unreal Gold: cutscene ended, continuing through intermission %s to %s"), *Inter, *Exit->URL );
+					Viewport->TravelURL = Inter + TEXT("?game=UPak.UPakTransitionInfo");
+				}
+				else
+				{
+					debugf( NAME_Log, TEXT("Unreal Gold: cutscene ended, continuing to %s"), *Exit->URL );
+					Viewport->TravelURL = Exit->URL;
+				}
+				break;
+			}
+		}
+#endif
+
 		// Export items.
 		if( appStricmp(*Viewport->TravelURL,TEXT("?RESTART"))==0 )
 		{

@@ -12,7 +12,9 @@ Upstream changes are listed in [Andiweli/Unreal-Android](https://github.com/Andi
   the intro: its menu is now drawn, with the touch navigation controls.
 - Fix the Return to Na Pali intro: Skip no longer throws the player back to
   the title menu. It continues the story (Intro1, Intro2, then the first level)
-  and Intro2 no longer starts as a black, unplayable level.
+  and Intro2 no longer starts as a black, unplayable level. The intro also
+  continues to the first level by itself when it ends instead of returning to
+  the menu.
 - Show the build number next to the version in the menu (2.4.16 build 45).
 - The Android version code and the APK file name follow the build number, so
   every release is a distinct version.
