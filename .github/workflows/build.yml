@@ -100,7 +100,7 @@ jobs:
           fi
           for flavor in normal automotive; do
             in="$(ls app/build/outputs/apk/$flavor/release/*.apk | head -n 1)"
-            out="../dist/Unreal-Android-$version-fr-$flavor-release.apk"
+            out="../dist/Unreal-Android-$version-build$GITHUB_RUN_NUMBER-fr-$flavor-release.apk"
             if [ -n "$KEYSTORE" ]; then
               "$tools/zipalign" -f -p 4 "$in" "$RUNNER_TEMP/aligned.apk"
               "$tools/apksigner" sign --ks "$RUNNER_TEMP/debug.keystore" --ks-key-alias androiddebugkey                 --ks-pass pass:android --key-pass pass:android --out "$out" "$RUNNER_TEMP/aligned.apk"

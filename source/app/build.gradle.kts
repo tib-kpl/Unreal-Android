@@ -10,6 +10,9 @@ val sdl2Version = "2.32.10"
 val openAlSoftVersion = "1.24.3" // C++17: compatible with NDK r23/API16 and includes Android 16KB-page support
 val overlayRevision = "rev49-unified-normal-ouya-automotive-v1-signing-debugkey"
 val androidVersionName = "2.4.15"
+// Android only sees an update when versionCode grows: CI passes its run number
+// (-PbuildNumber), local builds keep the base value.
+val androidVersionCode = maxOf(30, (project.findProperty("buildNumber") ?: "0").toString().toIntOrNull() ?: 0)
 
 // UNREAL_ANDROID_API16_NATIVE_OPT_V223: optimisation of the script VM / engine
 // event files on the OUYA/API16 armeabi-v7a build (fast, balanced or safe).
@@ -889,7 +892,7 @@ android {
         applicationId = "com.ast.unreal"
         minSdk = 16
         targetSdk = 36
-        versionCode = 30
+        versionCode = androidVersionCode
         versionName = androidVersionName
         // CI passes the run number, the same one the release tag carries (vX.Y.Z-buildN).
         buildConfigField("int", "BUILD_NUMBER", (project.findProperty("buildNumber") ?: "0").toString())
@@ -921,7 +924,7 @@ android {
             applicationId = "com.ast.unreal"
             minSdk = 16
             targetSdk = 36
-            versionCode = 30
+            versionCode = androidVersionCode
             versionName = androidVersionName
             externalNativeBuild {
                 cmake {
@@ -935,7 +938,7 @@ android {
             // Google Play automatic protection requires minSdk 24 or newer.
             minSdk = 24
             targetSdk = 36
-            versionCode = 30
+            versionCode = androidVersionCode
             versionName = androidVersionName
             externalNativeBuild {
                 cmake {
