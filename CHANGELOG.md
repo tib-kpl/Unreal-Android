@@ -3,6 +3,20 @@
 Changes of this fork ([tib-kpl/Unreal-Android](https://github.com/tib-kpl/Unreal-Android)).
 Upstream changes are listed in [Andiweli/Unreal-Android](https://github.com/Andiweli/Unreal-Android/releases).
 
+## 2.4.16
+
+- Fix Return to Na Pali maps that did not load (Nagomi, NagomiSun, Toxic,
+  Velora, Inter8): the game aborted on an editor-only import, so the mission
+  after the statistics screen never started.
+- Fix the dead end on the Return to Na Pali title screen reached by skipping
+  the intro: its menu is now drawn, with the touch navigation controls.
+- Fix the Return to Na Pali intro: Skip no longer throws the player back to
+  the title menu. It continues the story (Intro1, Intro2, then the first level)
+  and Intro2 no longer starts as a black, unplayable level.
+- Show the build number next to the version in the menu (2.4.16 build 45).
+- The Android version code and the APK file name follow the build number, so
+  every release is a distinct version.
+
 ## 2.4.10
 
 - Use the original Unreal and Unreal Gold wordmarks in the settings menu,

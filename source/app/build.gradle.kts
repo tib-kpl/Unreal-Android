@@ -9,7 +9,7 @@ val ue1Version = "51b0ecdad7e2d026485d7ec7cd0b5a77bd1ff026"
 val sdl2Version = "2.32.10"
 val openAlSoftVersion = "1.24.3" // C++17: compatible with NDK r23/API16 and includes Android 16KB-page support
 val overlayRevision = "rev49-unified-normal-ouya-automotive-v1-signing-debugkey"
-val androidVersionName = "2.4.15"
+val androidVersionName = "2.4.16"
 // Android only sees an update when versionCode grows: CI passes its run number
 // (-PbuildNumber), local builds keep the base value.
 val androidVersionCode = maxOf(30, (project.findProperty("buildNumber") ?: "0").toString().toIntOrNull() ?: 0)
