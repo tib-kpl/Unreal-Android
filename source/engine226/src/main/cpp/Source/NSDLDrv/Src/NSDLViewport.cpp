@@ -4747,9 +4747,61 @@ void UNSDLViewport::AndroidUpdateNativeMouseCaptureV113( UBOOL bMenuMode )
 	unguard;
 }
 
+#if UNREAL_GOLD_226
+// Skip a Return to Na Pali cutscene (CSMovie: Intro1, Intro2, Inter*, End).
+// The cutscene engine maps Escape to "abort to the title menu"
+// (URL UPack?game=upak.upakintro), so the Skip button and Escape used to throw
+// the player back to the menu. Run the level's own exit instead: touching the
+// teleporter that ends the cutscene sends the player to the next map, exactly
+// as when the cutscene finishes.
+static UBOOL UnrealGoldSkipCutscene( UNSDLViewport* Viewport )
+{
+	if( !Viewport || !Viewport->Actor || !Viewport->Actor->GetLevel() )
+		return 0;
+	ULevel* Level = Viewport->Actor->GetLevel();
+	for( INT i=0; i<Level->Actors.Num(); i++ )
+	{
+		ATeleporter* Exit = Cast<ATeleporter>( Level->Actors(i) );
+		if( !Exit || Exit->URL.Len()==0 )
+			continue;
+		debugf( TEXT("Unreal Gold: skipping cutscene through %s (%s)"), Exit->GetName(), *Exit->URL );
+
+		// Cutscenes that end on an intermission (Intro2 -> InterIntro): the
+		// teleporter only follows UPak's NextMap/IntermissionMap protocol when the
+		// player is a UPakPlayer, and the cutscene pawn is not, so its script falls
+		// back to ShowMenu() (title screen). Do the same steps directly.
+		UStrProperty* InterProp = FindField<UStrProperty>( Exit->GetClass(), TEXT("IntermissionMap") );
+		UObject* Console = (UObject*)Viewport->Console;
+		UStrProperty* NextProp = Console ? FindField<UStrProperty>( Console->GetClass(), TEXT("NextMap") ) : NULL;
+		UBoolProperty* TransProp = Console ? FindField<UBoolProperty>( Console->GetClass(), TEXT("bTransition") ) : NULL;
+		FString Inter = InterProp ? *(FString*)((BYTE*)Exit + InterProp->Offset) : FString();
+		if( Inter.Len() && NextProp && TransProp )
+		{
+			*(FString*)((BYTE*)Console + NextProp->Offset) = Exit->URL;
+			*(BITFIELD*)((BYTE*)Console + TransProp->Offset) |= TransProp->BitMask;
+			Viewport->Actor->bShowMenu = 0;
+			debugf( TEXT("Unreal Gold: cutscene continues through intermission %s"), *Inter );
+			Viewport->Actor->eventClientTravel( Inter + TEXT("?game=UPak.UPakTransitionInfo"), TRAVEL_Relative, 1 );
+			return 1;
+		}
+
+		Exit->bEnabled = 1;
+		Exit->eventTouch( Viewport->Actor );
+		return 1;
+	}
+	return 0;
+}
+#endif
+
 UBOOL UNSDLViewport::CauseInputEvent( INT iKey, EInputAction Action, FLOAT Delta )
 {
 	guard(UWindowsViewport::CauseInputEvent);
+
+#if UNREAL_GOLD_226
+	// State 3 = skippable cutscene (see UT99RetroTouchDetermineUiState).
+	if( iKey==IK_Escape && Action==IST_Press && GUT99RetroTouchUiState==3 && UnrealGoldSkipCutscene( this ) )
+		return 1;
+#endif
 
 	// Route to engine if a valid key
 	if( iKey > 0 )

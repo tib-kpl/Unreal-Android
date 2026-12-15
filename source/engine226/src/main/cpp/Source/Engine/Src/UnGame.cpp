@@ -1599,6 +1599,20 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
 		appStrcat( Options, *URL.Op(i) );
 		Parse( *URL.Op(i), TEXT("GAME="), GameClassName, ARRAY_COUNT(GameClassName) );
 	}
+#if UNREAL_GOLD_226
+	// Return to Na Pali cutscene maps (Intro2, ...) declare the CSMovie game
+	// and are reached through UPakTeleporter, which appends
+	// ?game=upak.upaksingleplayer unless Level.Title is exactly "Intro1". A
+	// translated or edited title makes that test fail, and the cutscene map
+	// then runs as a plain game: black screen, no cutscene, player stuck.
+	if( GameClassName[0] && Info->DefaultGameType
+	&& appStricmp( Info->DefaultGameType->GetName(), TEXT("CSMovie") )==0
+	&& appStricmp( GameClassName, TEXT("upak.upaksingleplayer") )==0 )
+	{
+		debugf( NAME_Log, TEXT("Unreal Gold: cutscene map keeps its own game (ignoring %s)"), GameClassName );
+		GameClassName[0] = 0;
+	}
+#endif
 	if( GLevel->IsServer() && !Info->Game )
 	{
 		// Get the GameInfo class.
