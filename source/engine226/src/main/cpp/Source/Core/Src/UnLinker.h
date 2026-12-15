@@ -749,6 +749,18 @@ class ULinkerLoad : public ULinker, public FArchive
 				VerifyImport(ImportMap.Num()-1);
 				goto SharewareHack;
 			}
+#if defined(PLATFORM_ANDROID)
+			// Editor.u declares the native Editor.TransBuffer class, which only
+			// exists in the editor. Return to Na Pali maps (Nagomi, NagomiSun,
+			// Toxic, Velora, Inter8) import textures from the Editor package, so
+			// loading it must not fail on that import at runtime.
+			if( !Import.XObject && !GIsEditor && appStricmp( *Import.ObjectName, TEXT("TransBuffer") )==0
+			&& Pkg && appStricmp( Pkg->GetName(), TEXT("Editor") )==0 )
+			{
+				debugf( NAME_Warning, TEXT("Ignoring editor-only import Editor.TransBuffer while loading runtime package on Android") );
+				SafeReplace = 1;
+			}
+#endif
 			if( !Import.XObject && !SafeReplace )
 			{
 				if( LoadFlags & LOAD_Forgiving )
