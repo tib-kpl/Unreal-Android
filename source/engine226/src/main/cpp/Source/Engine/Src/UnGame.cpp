@@ -1959,6 +1959,35 @@ void UGameEngine::Draw( UViewport* Viewport, UBOOL Blit, BYTE* HitData, INT* Hit
 			Viewport->Console->eventPostRender( Viewport->Canvas );
 		}
 
+#if UNREAL_GOLD_226
+		// The Return to Na Pali title map (UPack, game UPakIntro) uses
+		// UPakIntroNullHud, whose PostRender has its menu drawing commented out:
+		// on Windows the Gold UWindow menu is drawn over it. The classic menus
+		// of this port are drawn by the HUD, so without this the menu opened
+		// (by Skip or Menu during the intro) was never created or drawn and the
+		// player was stuck on the title flyby. Do what IntroNullHud does.
+		if( Viewport->Actor && Viewport->Actor->bShowMenu && Viewport->Actor->myHUD && Viewport->Canvas
+		&& appStricmp( Viewport->Actor->myHUD->GetClass()->GetName(), TEXT("UPakIntroNullHud") )==0 )
+		{
+			AHUD* IntroHud = Viewport->Actor->myHUD;
+			if( !IntroHud->MainMenu )
+			{
+				UFunction* CreateMenu = IntroHud->FindFunction( FName(TEXT("CreateMenu")) );
+				if( CreateMenu )
+					IntroHud->ProcessEvent( CreateMenu, NULL );
+			}
+			if( IntroHud->MainMenu )
+			{
+				UFunction* DrawMenu = IntroHud->MainMenu->FindFunction( FName(TEXT("DrawMenu")) );
+				if( DrawMenu )
+				{
+					struct { UCanvas* Canvas; } DrawParms = { Viewport->Canvas };
+					IntroHud->MainMenu->ProcessEvent( DrawMenu, &DrawParms );
+				}
+			}
+		}
+#endif
+
 #if defined(PLATFORM_ANDROID)
 		// UT99_ANDROID_V200_BUILD_LABEL:
 		// UT's UWindow desktop does not use PlayerPawn.bShowMenu.  The active
