@@ -294,6 +294,7 @@ final class GoldTouchBridge {
         view.registerAction(ACTION_JUMP, "Jump");
         view.registerAction(ACTION_CROUCH, "Crouch");
         view.registerAction(ACTION_NEXT_WEAPON, "Next\nWeapon");
+        view.registerAction(ACTION_PREV_WEAPON, "Prev\nWeapon");
         view.registerAction(ACTION_MENU, "Menu");
         view.registerAction(ACTION_MENU_OK, "OK");
         view.registerAction(ACTION_MENU_BACK, "Back");
@@ -314,8 +315,7 @@ final class GoldTouchBridge {
         controls.add(RetroTouchControl.button(
                 "next_weapon_button", ACTION_NEXT_WEAPON, "Next\nWeapon", 0.90f, 0.45f, 0.115f));
         controls.add(RetroTouchControl.button(
-                "prev_weapon_button", ACTION_PREV_WEAPON, "Prev
-Weapon", 0.90f, 0.27f, 0.095f));
+                "prev_weapon_button", ACTION_PREV_WEAPON, "Prev\nWeapon", 0.90f, 0.27f, 0.095f));
         controls.add(RetroTouchControl.button(
                 "jump_button", ACTION_JUMP, "Jump", 0.73f, 0.87f, 0.120f));
         controls.add(RetroTouchControl.button(
