@@ -44,7 +44,10 @@ final class AndroidSettingsGear {
         gear.setOnClickListener(v -> open.run());
         gear.setAlpha(.45f);
         int size = (int) (40 * density + .5f);
-        activity.addContentView(gear, new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.RIGHT));
+        // Inset from the corner: rounded screens clip a button placed right at the edge.
+        FrameLayout.LayoutParams gearParams = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.RIGHT);
+        gearParams.topMargin = gearParams.rightMargin = (int) (20 * density + .5f);
+        activity.addContentView(gear, gearParams);
         // Refresh even when RetroTouch is hidden or a controller is plugged in mid-game.
         final Runnable refresh = new Runnable() {
             @Override public void run() {

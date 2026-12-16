@@ -314,11 +314,14 @@ final class GoldTouchBridge {
         controls.add(RetroTouchControl.button(
                 "next_weapon_button", ACTION_NEXT_WEAPON, "Next\nWeapon", 0.90f, 0.45f, 0.115f));
         controls.add(RetroTouchControl.button(
+                "prev_weapon_button", ACTION_PREV_WEAPON, "Prev
+Weapon", 0.90f, 0.27f, 0.095f));
+        controls.add(RetroTouchControl.button(
                 "jump_button", ACTION_JUMP, "Jump", 0.73f, 0.87f, 0.120f));
         controls.add(RetroTouchControl.button(
                 "crouch_button", ACTION_CROUCH, "Crouch", 0.86f, 0.91f, 0.105f));
         controls.add(RetroTouchControl.button(
-                "menu_button", ACTION_MENU, "Menu", 0.075f, 0.095f, 0.085f));
+                "menu_button", ACTION_MENU, "Menu", 0.11f, 0.16f, 0.085f));
 
         return new RetroTouchLayout(GAMEPLAY_LAYOUT_ID, controls);
     }

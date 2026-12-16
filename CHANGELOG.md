@@ -3,6 +3,17 @@
 Changes of this fork ([tib-kpl/Unreal-Android](https://github.com/tib-kpl/Unreal-Android)).
 Upstream changes are listed in [Andiweli/Unreal-Android](https://github.com/Andiweli/Unreal-Android/releases).
 
+## 2.4.19
+
+- Fix the camera drifting by itself with controller aim assist on: a creature with an
+  invalid (NaN) position was picked as a target. Such actors are now ignored, and the
+  engine no longer produces them (division by zero in the Bloblet movement, non-finite
+  moves refused).
+- Gold touch controls: add a Previous Weapon button above Next Weapon (layouts you
+  already customized keep their own buttons; use Reset layout to get it).
+- Move the Menu button and the settings gear away from the screen corners so they stay
+  reachable on rounded screens.
+
 ## 2.4.17
 
 - Fix the controls and buttons not answering for a while after loading a save:
