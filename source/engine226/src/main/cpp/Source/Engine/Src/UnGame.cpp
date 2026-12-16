@@ -1182,6 +1182,9 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
 					break;
 				GFileManager->Delete( *Temp );
 			}
+			// Saves are written from the paused menu, so the level comes back with
+			// Pauser set and ignores input until the menu is toggled.
+			GLevel->GetLevelInfo()->Pauser = TEXT("");
 			LastURL = GLevel->URL;
 			return 1;
 		}
@@ -2495,6 +2498,9 @@ void UGameEngine::SaveGame( INT Position )
 	TCHAR Filename[256];
 	GFileManager->MakeDirectory( *GSys->SavePath, 0 );
 	appSprintf( Filename, TEXT("%s") PATH_SEPARATOR TEXT("Save%i.usa"), *GSys->SavePath, Position );
+	// Do not store the menu pause in the save file.
+	FString SavedPauser = GLevel->GetLevelInfo()->Pauser;
+	GLevel->GetLevelInfo()->Pauser = TEXT("");
 	GLevel->GetLevelInfo()->LevelAction=LEVACT_Saving;
 	PaintProgress();
 	GWarn->BeginSlowTask( LocalizeProgress("Saving"), 1, 0 );
@@ -2508,6 +2514,7 @@ void UGameEngine::SaveGame( INT Position )
     UE1AndroidSuspendTogglesForSaveV222(1);
     const UBOOL GoldSaved=SavePackage(GLevel->GetOuter(),GLevel,0,Filename,GLog);
     UE1AndroidSuspendTogglesForSaveV222(0);
+	GLevel->GetLevelInfo()->Pauser = SavedPauser;
     if( GoldSaved )
 #else
 	if( SavePackage( GLevel->GetOuter(), GLevel, 0, Filename, GLog ) )
