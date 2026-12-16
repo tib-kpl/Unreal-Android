@@ -753,12 +753,24 @@ UBOOL ULevel::FindSpot
 //
 // Updates the actor's Zone and sends ZoneChange if it changes.
 //
+// NaN or huge coordinates: on ARM comparisons with NaN are false, so such a move
+// slipped through every check and left the actor at a NaN location.
+static UBOOL UE1AndroidBadVector( const FVector& V )
+{
+	return appIsNan(V.X) || appIsNan(V.Y) || appIsNan(V.Z)
+		|| Abs(V.X) > 1.0e7f || Abs(V.Y) > 1.0e7f || Abs(V.Z) > 1.0e7f;
+}
+
 UBOOL ULevel::FarMoveActor( AActor* Actor, FVector DestLocation,  UBOOL test, UBOOL bNoCheck )
 {
 	guard(ULevel::FarMoveActor);
 	check(Actor!=NULL);
 	if( (Actor->bStatic || !Actor->bMovable) && !GIsEditor )
 		return 0;
+#if UNREAL_GOLD_226
+	if( UE1AndroidBadVector( DestLocation ) )
+		return 0;
+#endif
 
 	if( Actor->bCollideActors && Hash ) //&& !test
 		Hash->RemoveActor( Actor );
@@ -861,6 +873,10 @@ UBOOL ULevel::MoveActor
 	check(Actor!=NULL);
 	if( (Actor->bStatic || !Actor->bMovable) && !GIsEditor )
 		return 0;
+#if UNREAL_GOLD_226
+	if( UE1AndroidBadVector( Delta ) )
+		Delta = FVector(0,0,0);
+#endif
 
 	// Skip if no vector.
 	if( Delta.IsNearlyZero() )

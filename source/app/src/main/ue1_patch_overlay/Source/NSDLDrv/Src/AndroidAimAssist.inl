@@ -58,13 +58,13 @@ static void AndroidApplyAimAssist(UNSDLViewport* V, FLOAT DeltaTime)
         FVector Point = Target->Location + FVector(0, 0, Target->CollisionHeight * .35f);
         FVector Direction = Point - Eye;
         FLOAT Distance = Direction.Size();
-        if(Distance < 1.f || Distance > 4096.f) continue;
+        if(!(Distance >= 1.f && Distance <= 4096.f)) continue; // rejects NaN positions
         Direction *= 1.f / Distance;
         FLOAT Dot = Forward | Direction;
         UBOOL Previous = Target == AndroidAimPrevious;
         FLOAT Threshold = (FLOAT)cos((Profile.cone + (Previous ? 1.5f : 0.f)) * PI / 180.f);
         FLOAT Score = Dot + (Previous ? .003f : 0.f);
-        if(Dot < Threshold || Score <= BestScore) continue;
+        if(!(Dot >= Threshold) || !(Score > BestScore)) continue;
         FCheckResult Hit(1.f);
         V->Actor->GetLevel()->SingleLineCheck(Hit, Player, Point, Eye, TRACE_AllColliding);
         if(Hit.Time < 1.f && Hit.Actor != Target) continue;

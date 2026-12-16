@@ -2061,7 +2061,8 @@ void APawn::physSpider(FLOAT deltaTime, INT Iterations)
 		ZoneVel = FVector(0,0,0);
 	FVector DesiredMove = Velocity + ZoneVel;
 	FLOAT MoveSize = DesiredMove.Size();
-	FVector DesiredDir = DesiredMove/MoveSize;
+	// A resting pawn has MoveSize 0: dividing gives NaN, which then moved the pawn to a NaN location.
+	FVector DesiredDir = MoveSize > KINDA_SMALL_NUMBER ? DesiredMove/MoveSize : FVector(0,0,0);
 
 	//Perform the move
 	// Look for supporting wall
