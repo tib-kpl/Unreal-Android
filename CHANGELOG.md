@@ -3,6 +3,19 @@
 Changes of this fork ([tib-kpl/Unreal-Android](https://github.com/tib-kpl/Unreal-Android)).
 Upstream changes are listed in [Andiweli/Unreal-Android](https://github.com/Andiweli/Unreal-Android/releases).
 
+## 2.4.17
+
+- Fix the controls and buttons not answering for a while after loading a save:
+  saves written from the paused menu stored the pause, so the loaded level stayed
+  paused until the menu was opened and closed again. The pause is now cleared when
+  a save is loaded, and no longer stored in new saves.
+- Fix a crash (`moved without proper hashing`) when an object was moved by a mover
+  crushing the player: the engine now corrects the object's position instead of
+  aborting the game.
+- The release version now goes up by itself: every published release is the previous
+  one plus a patch number (2.4.17, 2.4.18...). `baseVersion` in
+  `source/app/build.gradle.kts` is only raised by hand for a new minor or major version.
+
 ## 2.4.16
 
 - Fix Return to Na Pali maps that did not load (Nagomi, NagomiSun, Toxic,

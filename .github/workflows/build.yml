@@ -76,8 +76,31 @@ jobs:
       - name: Check release publication recovery
         run: python3 ../tools/test_publish_release.py
 
+      # <major>.<minor>.<patch>: the patch goes up with every release. It is the
+      # latest release's version plus one, unless baseVersion in
+      # source/app/build.gradle.kts is higher (raise it by hand for 2.5.0, 3.0.0...).
+      # This run's own tags are ignored, so re-running a build keeps its version.
+      - name: Compute version
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          floor="$(sed -n 's/^val baseVersion = "\(.*\)"/\1/p' source/app/build.gradle.kts | head -n 1)"
+          latest="$(gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-build[0-9]+' \
+            | grep -v -E -e "-build${GITHUB_RUN_NUMBER}(\.[0-9]+)?$" \
+            | sed -E 's/^v([0-9]+\.[0-9]+\.[0-9]+)-build.*/\1/' | sort -V | tail -n 1 || true)"
+          version="$floor"
+          if [ -n "$latest" ]; then
+            next="${latest%.*}.$(( ${latest##*.} + 1 ))"
+            version="$(printf '%s\n%s\n' "$floor" "$next" | sort -V | tail -n 1)"
+          fi
+          echo "base $floor, latest release ${latest:-none} -> version $version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
       - name: Build
-        run: gradle --console=plain -PbuildNumber="$GITHUB_RUN_NUMBER" assembleNormalRelease assembleAutomotiveRelease
+        run: gradle --console=plain -PbuildNumber="$GITHUB_RUN_NUMBER" -PversionName="$VERSION" assembleNormalRelease assembleAutomotiveRelease
 
       - name: Check both engines and audio libraries in APKs
         run: python3 ../tools/check_apk_contents.py app/build/outputs/apk/normal/release/*.apk app/build/outputs/apk/automotive/release/*.apk
@@ -91,7 +114,7 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
-          version="$(sed -n 's/^val androidVersionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)"
+          version="$VERSION"
           mkdir -p ../dist
           if [ -n "$KEYSTORE" ]; then
             printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/debug.keystore"
@@ -129,7 +152,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          version="$(sed -n 's/^val androidVersionName = "\(.*\)"/\1/p' source/app/build.gradle.kts | head -n 1)"
+          version="$VERSION"
           tag="v$version-build$GITHUB_RUN_NUMBER"
           if [ "$GITHUB_RUN_ATTEMPT" != "1" ]; then tag="$tag.$GITHUB_RUN_ATTEMPT"; fi
           subject="$(printf '%s' "${MESSAGE:-manual run}" | head -n 1)"
